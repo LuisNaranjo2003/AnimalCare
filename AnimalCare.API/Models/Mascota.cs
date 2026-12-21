@@ -23,8 +23,9 @@ namespace AnimalCare.API.Models
         [MaxLength(100)]
         public string? Raza { get; set; }
 
+        [Required]
         [MaxLength(20)]
-        public string? Sexo { get; set; }
+        public string Sexo { get; set; } = string.Empty;
 
         public DateTime? FechaNacimiento { get; set; }
 

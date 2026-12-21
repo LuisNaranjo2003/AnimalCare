@@ -18,7 +18,7 @@ namespace AnimalCare.API.Models
         public DateTime FechaHora { get; set; }
 
         [Required]
-        [MaxLength(200)]
+        [MaxLength(300)]
         public string Motivo { get; set; } = string.Empty;
 
         [Required]
