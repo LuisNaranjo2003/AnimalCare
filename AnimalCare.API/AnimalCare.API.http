@@ -1,0 +1,6 @@
+@AnimalCare.API_HostAddress = http://localhost:5255
+
+GET {{AnimalCare.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
