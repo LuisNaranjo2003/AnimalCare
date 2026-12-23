@@ -1,5 +1,6 @@
 
 using AnimalCare.API.Data;
+using AnimalCare.API.DTOs;
 using AnimalCare.API.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,10 @@ namespace AnimalCare.API.Controllers
             _context = context;
         }
 
+        // ============================================
+        // GET: api/Usuario
+        // Obtener todos los usuarios
+        // ============================================
         [HttpGet]
         public async Task<IActionResult> Get()
         {
@@ -35,6 +40,10 @@ namespace AnimalCare.API.Controllers
             return Ok(usuarios);
         }
 
+        // ============================================
+        // GET: api/Usuario/5
+        // Obtener usuario por ID
+        // ============================================
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
@@ -53,42 +62,44 @@ namespace AnimalCare.API.Controllers
 
             if (usuario == null)
             {
-                return NotFound();
+                return NotFound(new
+                {
+                    mensaje = "El usuario no existe."
+                });
             }
 
             return Ok(usuario);
         }
 
+        // ============================================
+        // POST: api/Usuario
+        // Crear usuario desde administración
+        // ============================================
         [HttpPost]
         public async Task<IActionResult> Post([FromBody] Usuario nuevoUsuario)
         {
-            if (string.IsNullOrWhiteSpace(nuevoUsuario.NombreUsuario))
+            if (string.IsNullOrWhiteSpace(nuevoUsuario.NombreUsuario) ||
+                string.IsNullOrWhiteSpace(nuevoUsuario.Correo) ||
+                string.IsNullOrWhiteSpace(nuevoUsuario.PasswordHash))
             {
-                return BadRequest("El nombre de usuario es obligatorio");
+                return BadRequest(new
+                {
+                    mensaje = "Todos los campos obligatorios deben completarse."
+                });
             }
 
-            if (string.IsNullOrWhiteSpace(nuevoUsuario.Correo))
-            {
-                return BadRequest("El correo es obligatorio");
-            }
-
-            if (string.IsNullOrWhiteSpace(nuevoUsuario.PasswordHash))
-            {
-                return BadRequest("La contraseña es obligatoria");
-            }
-
-            if (!new[] { "Administrador", "Veterinario", "Recepcionista" }
-                .Contains(nuevoUsuario.Rol))
-            {
-                return BadRequest("El rol seleccionado no es válido");
-            }
+            nuevoUsuario.NombreUsuario = nuevoUsuario.NombreUsuario.Trim();
+            nuevoUsuario.Correo = nuevoUsuario.Correo.Trim().ToLowerInvariant();
 
             bool nombreExiste = await _context.Usuarios
                 .AnyAsync(u => u.NombreUsuario == nuevoUsuario.NombreUsuario);
 
             if (nombreExiste)
             {
-                return BadRequest("El nombre de usuario ya está registrado");
+                return BadRequest(new
+                {
+                    mensaje = "El nombre de usuario ya está registrado."
+                });
             }
 
             bool correoExiste = await _context.Usuarios
@@ -96,13 +107,34 @@ namespace AnimalCare.API.Controllers
 
             if (correoExiste)
             {
-                return BadRequest("El correo ya está registrado");
+                return BadRequest(new
+                {
+                    mensaje = "El correo electrónico ya está registrado."
+                });
             }
+
+            var rolesPermitidos = new[]
+            {
+                "Administrador",
+                "Veterinario",
+                "Recepcionista"
+            };
+
+            if (!rolesPermitidos.Contains(nuevoUsuario.Rol))
+            {
+                return BadRequest(new
+                {
+                    mensaje = "El rol seleccionado no es válido."
+                });
+            }
+
+            // La contraseña recibida se cifra antes de guardarse.
+            nuevoUsuario.PasswordHash =
+                BCrypt.Net.BCrypt.HashPassword(nuevoUsuario.PasswordHash);
 
             nuevoUsuario.FechaRegistro = DateTime.Now;
 
             _context.Usuarios.Add(nuevoUsuario);
-
             await _context.SaveChangesAsync();
 
             return CreatedAtAction(
@@ -110,75 +142,168 @@ namespace AnimalCare.API.Controllers
                 new { id = nuevoUsuario.UsuarioID },
                 new
                 {
-                    nuevoUsuario.UsuarioID,
-                    nuevoUsuario.NombreUsuario,
-                    nuevoUsuario.Correo,
-                    nuevoUsuario.Rol,
-                    nuevoUsuario.Estado,
-                    nuevoUsuario.FechaRegistro
-                }
-            );
+                    mensaje = "Usuario creado correctamente.",
+                    usuarioID = nuevoUsuario.UsuarioID
+                });
         }
 
+        // ============================================
+        // POST: api/Usuario/registro
+        // Registro público de usuarios
+        // ============================================
+        [HttpPost("registro")]
+        public async Task<IActionResult> Registrar(
+            [FromBody] RegistroUsuarioDTO dto)
+        {
+            if (string.IsNullOrWhiteSpace(dto.NombreUsuario) ||
+                string.IsNullOrWhiteSpace(dto.Correo) ||
+                string.IsNullOrWhiteSpace(dto.Password))
+            {
+                return BadRequest(new
+                {
+                    mensaje = "Todos los campos son obligatorios."
+                });
+            }
+
+            string nombreUsuario = dto.NombreUsuario.Trim();
+            string correo = dto.Correo.Trim().ToLowerInvariant();
+
+            bool nombreExiste = await _context.Usuarios
+                .AnyAsync(u => u.NombreUsuario == nombreUsuario);
+
+            if (nombreExiste)
+            {
+                return BadRequest(new
+                {
+                    mensaje = "El nombre de usuario ya está registrado."
+                });
+            }
+
+            bool correoExiste = await _context.Usuarios
+                .AnyAsync(u => u.Correo == correo);
+
+            if (correoExiste)
+            {
+                return BadRequest(new
+                {
+                    mensaje = "El correo electrónico ya está registrado."
+                });
+            }
+
+            var nuevoUsuario = new Usuario
+            {
+                NombreUsuario = nombreUsuario,
+                Correo = correo,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
+                Rol = "Recepcionista",
+                Estado = true,
+                FechaRegistro = DateTime.Now
+            };
+
+            _context.Usuarios.Add(nuevoUsuario);
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                mensaje = "Tu cuenta ha sido creada correctamente."
+            });
+        }
+
+        // ============================================
+        // PUT: api/Usuario/5
+        // Actualizar usuario
+        // ============================================
         [HttpPut("{id}")]
-        public async Task<IActionResult> Put(int id, [FromBody] Usuario usuarioActualizado)
+        public async Task<IActionResult> Put(
+            int id,
+            [FromBody] Usuario usuarioActualizado)
         {
             var usuario = await _context.Usuarios.FindAsync(id);
 
             if (usuario == null)
             {
-                return NotFound();
+                return NotFound(new
+                {
+                    mensaje = "El usuario no existe."
+                });
             }
 
-            if (string.IsNullOrWhiteSpace(usuarioActualizado.NombreUsuario))
+            if (string.IsNullOrWhiteSpace(usuarioActualizado.NombreUsuario) ||
+                string.IsNullOrWhiteSpace(usuarioActualizado.Correo))
             {
-                return BadRequest("El nombre de usuario es obligatorio");
+                return BadRequest(new
+                {
+                    mensaje = "El nombre de usuario y el correo son obligatorios."
+                });
             }
 
-            if (string.IsNullOrWhiteSpace(usuarioActualizado.Correo))
-            {
-                return BadRequest("El correo es obligatorio");
-            }
-
-            if (!new[] { "Administrador", "Veterinario", "Recepcionista" }
-                .Contains(usuarioActualizado.Rol))
-            {
-                return BadRequest("El rol seleccionado no es válido");
-            }
+            string nombreUsuario = usuarioActualizado.NombreUsuario.Trim();
+            string correo = usuarioActualizado.Correo.Trim().ToLowerInvariant();
 
             bool nombreExiste = await _context.Usuarios
-                .AnyAsync(u => u.NombreUsuario == usuarioActualizado.NombreUsuario
-                            && u.UsuarioID != id);
+                .AnyAsync(u => u.NombreUsuario == nombreUsuario &&
+                               u.UsuarioID != id);
 
             if (nombreExiste)
             {
-                return BadRequest("El nombre de usuario ya está registrado");
+                return BadRequest(new
+                {
+                    mensaje = "El nombre de usuario ya está registrado."
+                });
             }
 
             bool correoExiste = await _context.Usuarios
-                .AnyAsync(u => u.Correo == usuarioActualizado.Correo
-                            && u.UsuarioID != id);
+                .AnyAsync(u => u.Correo == correo &&
+                               u.UsuarioID != id);
 
             if (correoExiste)
             {
-                return BadRequest("El correo ya está registrado");
+                return BadRequest(new
+                {
+                    mensaje = "El correo electrónico ya está registrado."
+                });
             }
 
-            usuario.NombreUsuario = usuarioActualizado.NombreUsuario;
-            usuario.Correo = usuarioActualizado.Correo;
+            var rolesPermitidos = new[]
+            {
+                "Administrador",
+                "Veterinario",
+                "Recepcionista"
+            };
+
+            if (!rolesPermitidos.Contains(usuarioActualizado.Rol))
+            {
+                return BadRequest(new
+                {
+                    mensaje = "El rol seleccionado no es válido."
+                });
+            }
+
+            usuario.NombreUsuario = nombreUsuario;
+            usuario.Correo = correo;
             usuario.Rol = usuarioActualizado.Rol;
             usuario.Estado = usuarioActualizado.Estado;
 
+            // Solo se actualiza la contraseña si se proporciona una nueva.
             if (!string.IsNullOrWhiteSpace(usuarioActualizado.PasswordHash))
             {
-                usuario.PasswordHash = usuarioActualizado.PasswordHash;
+                usuario.PasswordHash =
+                    BCrypt.Net.BCrypt.HashPassword(
+                        usuarioActualizado.PasswordHash);
             }
 
             await _context.SaveChangesAsync();
 
-            return Ok(new { mensaje = "Usuario actualizado correctamente" });
+            return Ok(new
+            {
+                mensaje = "Usuario actualizado correctamente."
+            });
         }
 
+        // ============================================
+        // DELETE: api/Usuario/5
+        // Eliminar usuario
+        // ============================================
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
@@ -186,14 +311,19 @@ namespace AnimalCare.API.Controllers
 
             if (usuario == null)
             {
-                return NotFound();
+                return NotFound(new
+                {
+                    mensaje = "El usuario no existe."
+                });
             }
 
             _context.Usuarios.Remove(usuario);
-
             await _context.SaveChangesAsync();
 
-            return Ok(new { mensaje = "Usuario eliminado correctamente" });
+            return Ok(new
+            {
+                mensaje = "Usuario eliminado correctamente."
+            });
         }
     }
 }

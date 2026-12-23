@@ -1,0 +1,285 @@
+
+<div class="container-fluid login-container p-0">
+
+  <div class="row g-0 min-vh-100">
+
+    <!-- =====================================
+         PANEL IZQUIERDO: BIENVENIDA
+    ====================================== -->
+    <section class="col-12 col-lg-6 welcome-panel">
+
+      <div class="welcome-content">
+
+        <!-- LOGO -->
+        <div class="brand-logo">
+          <img
+            src="/animalcare-logo.png"
+            alt="AnimalCare Logo"
+            class="logo-image">
+        </div>
+
+        <!-- PRESENTACIÓN -->
+        <div class="welcome-text">
+
+          <span class="welcome-label">
+            BIENVENIDO A ANIMALCARE
+          </span>
+
+          <h1>
+            Cuidamos de quienes
+            <span>llenan tu vida de amor.</span>
+          </h1>
+
+          <p>
+            Gestiona tu clínica veterinaria de manera sencilla,
+            organizada y eficiente. Todo el cuidado de tus
+            pacientes en un solo lugar.
+          </p>
+
+          <!-- CARACTERÍSTICAS -->
+          <div class="welcome-features">
+
+            <div class="feature-item">
+              <i class="bi bi-heart-pulse"></i>
+              <span>Atención veterinaria</span>
+            </div>
+
+            <div class="feature-item">
+              <i class="bi bi-calendar-check"></i>
+              <span>Control de citas</span>
+            </div>
+
+            <div class="feature-item">
+              <i class="bi bi-shield-check"></i>
+              <span>Gestión segura</span>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- FRASE INFERIOR -->
+        <div class="welcome-footer">
+          <i class="bi bi-heart-fill"></i>
+          Cada mascota merece el mejor cuidado.
+        </div>
+
+      </div>
+
+      <!-- DECORACIONES -->
+      <div class="decoration decoration-one"></div>
+      <div class="decoration decoration-two"></div>
+
+      <i class="bi bi-paw paw-decoration paw-one"></i>
+      <i class="bi bi-paw paw-decoration paw-two"></i>
+      <i class="bi bi-heart-fill heart-decoration"></i>
+
+    </section>
+
+
+    <!-- =====================================
+         PANEL DERECHO: LOGIN
+    ====================================== -->
+    <section class="col-12 col-lg-6 form-panel">
+
+      <div class="login-card">
+
+        <!-- ENCABEZADO -->
+        <div class="form-heading">
+
+          <span class="form-subtitle">
+            ACCESO AL SISTEMA
+          </span>
+
+          <h2>¡Hola de nuevo!</h2>
+
+          <p>
+            Ingresa tus credenciales para continuar.
+          </p>
+
+        </div>
+
+
+        <!-- FORMULARIO -->
+        <form
+          (ngSubmit)="iniciarSesion()"
+          #loginForm="ngForm"
+          novalidate>
+
+          <!-- CORREO ELECTRÓNICO -->
+          <div class="form-group mb-4">
+
+            <label for="correo" class="form-label">
+              Correo electrónico
+            </label>
+
+            <div class="input-wrapper input-group">
+
+              <span class="input-group-text">
+                <i class="bi bi-envelope"></i>
+              </span>
+
+              <input
+                type="email"
+                id="correo"
+                name="correo"
+                class="form-control custom-input"
+                placeholder="ejemplo@animalcare.com"
+                [(ngModel)]="correo"
+                required
+                email
+                #correoInput="ngModel">
+
+            </div>
+
+            @if (correoInput.invalid && correoInput.touched) {
+
+              <small class="error-message">
+
+                @if (correoInput.errors?.['required']) {
+                  El correo electrónico es obligatorio.
+                } @else if (correoInput.errors?.['email']) {
+                  Ingresa un correo electrónico válido.
+                }
+
+              </small>
+
+            }
+
+          </div>
+
+
+          <!-- CONTRASEÑA -->
+          <div class="form-group mb-3">
+
+            <label for="contrasena" class="form-label">
+              Contraseña
+            </label>
+
+            <div class="input-wrapper input-group">
+
+              <span class="input-group-text">
+                <i class="bi bi-lock"></i>
+              </span>
+
+              <input
+                [type]="mostrarContrasena ? 'text' : 'password'"
+                id="contrasena"
+                name="contrasena"
+                class="form-control custom-input password-input"
+                placeholder="Ingresa tu contraseña"
+                [(ngModel)]="contrasena"
+                required
+                #passwordInput="ngModel">
+
+              <button
+                type="button"
+                class="input-group-text password-toggle"
+                (click)="alternarContrasena()"
+                [attr.aria-label]="mostrarContrasena
+                  ? 'Ocultar contraseña'
+                  : 'Mostrar contraseña'">
+
+                <i
+                  [class]="mostrarContrasena
+                    ? 'bi bi-eye-slash'
+                    : 'bi bi-eye'">
+                </i>
+
+              </button>
+
+            </div>
+
+            @if (passwordInput.invalid && passwordInput.touched) {
+
+              <small class="error-message">
+                La contraseña es obligatoria.
+              </small>
+
+            }
+
+          </div>
+
+
+          <!-- OPCIONES -->
+          <div class="form-options mb-4">
+
+            <div class="form-check">
+
+              <input
+                class="form-check-input"
+                type="checkbox"
+                id="recordar"
+                name="recordar"
+                [(ngModel)]="recordarSesion">
+
+              <label class="form-check-label" for="recordar">
+                Recordar mi sesión
+              </label>
+
+            </div>
+
+            <button
+              type="button"
+              class="forgot-button"
+              (click)="recuperarContrasena()">
+
+              ¿Olvidaste tu contraseña?
+
+            </button>
+
+          </div>
+
+
+          <!-- BOTÓN INICIAR SESIÓN -->
+          <button
+            type="submit"
+            class="btn btn-login w-100"
+            [disabled]="loginForm.invalid">
+
+            <span>Iniciar sesión</span>
+            <i class="bi bi-arrow-right"></i>
+
+          </button>
+
+
+          <!-- SEPARADOR -->
+          <div class="separator">
+            <span>O</span>
+          </div>
+
+
+          <!-- REGISTRO -->
+          <div class="register-section text-center">
+
+            <p>
+              ¿Aún no tienes una cuenta?
+            </p>
+
+            <a
+              routerLink="/register"
+              class="btn btn-register w-100">
+
+              <i class="bi bi-person-plus me-2"></i>
+              Crear cuenta
+
+            </a>
+
+          </div>
+
+        </form>
+
+
+        <!-- SEGURIDAD -->
+        <div class="security-footer">
+          <i class="bi bi-shield-lock-fill"></i>
+          Tu información está protegida.
+        </div>
+
+      </div>
+
+    </section>
+
+  </div>
+
+</div>
